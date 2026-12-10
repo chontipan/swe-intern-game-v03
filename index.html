@@ -161,6 +161,8 @@
         <span>จำลองชีวิตเด็กฝึกงานเอสอี 16 สัปดาห์</span>
         <span>•</span>
         <span class="text-slate-500">กดแป้นตัวเลข 1-3 หรือ Enter ได้</span>
+        <span>•</span>
+        <span id="verLabel" class="text-slate-600"></span>
       </div>
       <div class="flex items-center gap-2">
         
@@ -178,6 +180,38 @@
   </div>
 
   <script>
+    // --- STUDY CONFIG (research logger) — ตั้งค่าเงื่อนไขการวิจัยผ่าน URL ---
+    const STUDY_CFG = (() => {
+      const q = new URLSearchParams(location.search);
+      const study = q.has('study') || q.has('pid');
+      const pick = (k, allowed, def) => { const v = q.get(k); return allowed.includes(v) ? v : def; };
+      return {
+        version: '0.4',
+        study,
+        shuffle: pick('shuffle', ['on', 'off'], study ? 'on' : 'off'),      // สุ่มลำดับตัวเลือก
+        company: pick('company', ['startup', 'bigcorp', 'softwarehouse', 'gov'], ''), // ล็อกบริษัท
+        reroll: pick('reroll', ['on', 'off'], study ? 'off' : 'on')           // อนุญาตสุ่มบริษัทใหม่
+      };
+    })();
+    // ลำดับตัวเลือกที่แสดง (index เดิม) — สุ่มครั้งเดียวต่อสัปดาห์ต่อรอบเล่น
+    function choiceOrder(n) {
+      gameState.choiceOrders = gameState.choiceOrders || {};
+      const key = gameState.week;
+      let o = gameState.choiceOrders[key];
+      if (!o || o.length !== n) {
+        o = [...Array(n).keys()];
+        if (STUDY_CFG.shuffle === 'on') for (let i = n - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; }
+        gameState.choiceOrders[key] = o;
+      }
+      return o;
+    }
+    function choiceAtPos(pos) {
+      const scenarios = ROLE_SCENARIOS[gameState.selectedRole] || ROLE_SCENARIOS.dev;
+      const ev = scenarios[Math.min(gameState.week - 1, scenarios.length - 1)] || scenarios[0];
+      const o = choiceOrder(ev.choices.length);
+      return o[pos] !== undefined ? o[pos] : pos;
+    }
+
     // --- AUDIO SYNTH ENGINE ---
     let audioCtx = null;
     let isMuted = false;
@@ -1498,7 +1532,7 @@
 
             <!-- Secondary Actions: Reroll & Back -->
             <div class="flex items-center gap-2 pt-1">
-              <button onclick="rerollCompany()" class="flex-1 py-2.5 bg-[#16234d] hover:bg-[#1d2f66] text-[#dfbd69] border border-[#dfbd69]/40 rounded-md text-xs font-bold transition flex items-center justify-center gap-1.5 shadow">
+              <button onclick="rerollCompany()" style="${(STUDY_CFG.reroll === 'off' || STUDY_CFG.company) ? 'display:none' : ''}" class="flex-1 py-2.5 bg-[#16234d] hover:bg-[#1d2f66] text-[#dfbd69] border border-[#dfbd69]/40 rounded-md text-xs font-bold transition flex items-center justify-center gap-1.5 shadow">
                 <span>🎲 สุ่มบริษัทใหม่</span>
                 <span class="text-[10px] font-mono opacity-70 bg-black/30 px-1 py-0.2 rounded">R</span>
               </button>
@@ -1742,10 +1776,10 @@
             ${gameState.screen === 'event' ? `
               <!-- 3 Interactive Choice Cards -->
               <div class="space-y-2">
-                ${choices.map((c, idx) => `
+                ${choiceOrder(choices.length).map((idx, pos) => { const c = choices[idx]; return `
                   <button onclick="makeChoice(${idx})" class="choice-card-65m w-full text-left p-3.5 flex items-start gap-3 group">
                     <span class="w-5 h-5 text-xs font-mono font-bold text-[#00e5ff] shrink-0 mt-0.5">
-                      ${idx + 1}
+                      ${pos + 1}
                     </span>
                     <div class="flex-1">
                       <div class="text-xs sm:text-sm font-semibold text-slate-100 group-hover:text-white transition">
@@ -1756,7 +1790,7 @@
                       </div>
                     </div>
                   </button>
-                `).join('')}
+                `; }).join('')}
               </div>
 
               <div class="text-[11px] text-slate-400 font-mono text-center sm:text-left">
@@ -1976,11 +2010,15 @@
 
     function rollCompanyAndShowBriefing() {
       playSound('click');
-      const randomComp = COMPANIES[Math.floor(Math.random() * COMPANIES.length)];
+      const locked = COMPANIES.find(c => c.id === STUDY_CFG.company);
+      // reroll=off: ย้อนกลับไปเปลี่ยนบทบาทแล้วยังได้บริษัทเดิม
+      const kept = STUDY_CFG.reroll === 'off' && gameState.company ? gameState.company : null;
+      const randomComp = locked || kept || COMPANIES[Math.floor(Math.random() * COMPANIES.length)];
       applyCompanyAndShowBriefing(randomComp);
     }
 
     function rerollCompany() {
+      if (STUDY_CFG.reroll === 'off' || STUDY_CFG.company) return;
       playSound('select');
       const currentId = gameState.company ? gameState.company.id : '';
       const otherComps = COMPANIES.filter(c => c.id !== currentId);
@@ -1999,6 +2037,7 @@
         money: baseRole.money + (comp.bonus.money || 0)
       };
       gameState.screen = 'briefing';
+      gameState.choiceOrders = {};
       gameState.isSentBack = false;
       gameState.sentBackReason = "";
       gameState.weeklyFinancialReport = null;
@@ -2154,9 +2193,9 @@
           backToRoleSelect();
         }
       } else if (gameState.screen === 'event') {
-        if (e.key === '1') makeChoice(0);
-        else if (e.key === '2') makeChoice(1);
-        else if (e.key === '3') makeChoice(2);
+        if (e.key === '1') makeChoice(choiceAtPos(0));
+        else if (e.key === '2') makeChoice(choiceAtPos(1));
+        else if (e.key === '3') makeChoice(choiceAtPos(2));
       } else if (gameState.screen === 'feedback') {
         if (e.key === 'Enter' || e.key === ' ') nextWeek();
       } else if (gameState.screen === 'job_offer') {
@@ -2177,6 +2216,262 @@
       const modal = document.getElementById('researchModal');
       if (modal) modal.classList.toggle('hidden');
     }
+  </script>
+
+  <!-- ============ RESEARCH LOGGER — ไม่แก้ตรรกะเกม แค่ห่อฟังก์ชันเดิมเพื่อบันทึกผล (port จาก swe-intern-game-research v1.3.0) ============ -->
+  <script>
+  (function () { const v = document.getElementById('verLabel'); if (v) v.textContent = 'v' + STUDY_CFG.version + (STUDY_CFG.study ? ' · study' : ''); })();
+
+  (function () {
+    // ---- CONFIG ----
+    const GAME_VERSION = STUDY_CFG.version;
+    const LOG_VERSION = 'log-3';
+    // URL ของ Cloudflare Worker (โฟลเดอร์ worker/) เว้นว่าง = เก็บในเครื่องอย่างเดียว หรือส่งผ่าน ?endpoint=...
+    const DEFAULT_ENDPOINT = 'https://swe-intern-research-log.chontipan.workers.dev/';
+    const STORE_KEY = 'sweIntern_v04_researchLog';
+
+    const qs = new URLSearchParams(location.search);
+    const STUDY_MODE = STUDY_CFG.study;                        // เปิดหน้ายินยอม + กรอกรหัส
+    const ADMIN_MODE = qs.has('admin');                        // แสดงปุ่ม export
+    const ENDPOINT = qs.get('endpoint') || DEFAULT_ENDPOINT;
+
+    // ---- STORAGE ----
+    function loadAll() { try { return JSON.parse(localStorage.getItem(STORE_KEY)) || []; } catch (e) { return []; } }
+    function saveAll(arr) { try { localStorage.setItem(STORE_KEY, JSON.stringify(arr)); } catch (e) {} }
+    const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16); }));
+    const now = () => Date.now();
+    const iso = t => new Date(t).toISOString();
+    const snap = () => Object.assign({}, gameState.stats);
+    // คะแนนตามเกณฑ์ร่าง (x/2) ที่ฝังใน feedback; ข้อสะท้อนคิดที่ไม่ให้คะแนน = null
+    const rubricScore = c => { const m = /\((\d)\/2\)/.exec((c && c.feedback) || ''); return m ? Number(m[1]) : null; };
+
+    let participant = { pid: qs.get('pid') || '', group: qs.get('group') || '', consent: !STUDY_MODE };
+    try {
+      const p = JSON.parse(sessionStorage.getItem(STORE_KEY + '_p'));
+      if (p && p.consent && (!qs.get('pid') || qs.get('pid') === p.pid)) participant = Object.assign(p, { group: qs.get('group') || p.group });
+    } catch (e) {}
+
+    let session = null;
+    let eventShownAt = null, feedbackShownAt = null, lastInput = 'click', rerolls = 0;
+
+    function attemptNo() { return loadAll().filter(s => s.pid === participant.pid).length + 1; }
+
+    function newSession() {
+      session = {
+        session_id: uid(), pid: participant.pid, group: participant.group, attempt: attemptNo(),
+        game_version: GAME_VERSION, log_version: LOG_VERSION, user_agent: navigator.userAgent,
+        started_at: iso(now()), ended_at: null, role: null, company: null, company_rerolls: 0,
+        ending_badge: null, ending_title: null, career_choice: null, final_stats: null,
+        weeks_completed: 0, score_total: 0, score_max: 0, events: [], choices: [],
+        cond_shuffle: STUDY_CFG.shuffle, cond_company_lock: STUDY_CFG.company || ''
+      };
+      rerolls = 0;
+      persist();
+    }
+    function persist() {
+      if (!session) return;
+      const all = loadAll(); const i = all.findIndex(s => s.session_id === session.session_id);
+      if (i >= 0) all[i] = session; else all.push(session);
+      saveAll(all);
+    }
+    function ev(type, data) { if (!session) return; session.events.push(Object.assign({ t: iso(now()), type }, data || {})); persist(); }
+
+    function send(payload) {
+      if (!ENDPOINT || !STUDY_MODE || !participant.consent) return;
+      try {
+        fetch(ENDPOINT, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(payload), keepalive: true }).catch(() => {}); // เครือข่ายล่มไม่ให้เกมเสีย ข้อมูลยังอยู่ใน localStorage
+      } catch (e) {}
+    }
+
+    // ---- จับวิธีการตอบ (คลิก/คีย์บอร์ด) ----
+    window.addEventListener('keydown', () => { lastInput = 'key'; }, true);
+    window.addEventListener('pointerdown', () => { lastInput = 'click'; }, true);
+    document.addEventListener('visibilitychange', () => { if (session) ev(document.hidden ? 'tab_hidden' : 'tab_visible', { screen: gameState.screen, week: gameState.week }); });
+
+    // ---- ห่อฟังก์ชันเดิม ----
+    function wrap(name, before, after) {
+      const orig = window[name];
+      if (typeof orig !== 'function') return;
+      window[name] = function () {
+        const ctx = before ? before.apply(this, arguments) : undefined;
+        const r = orig.apply(this, arguments);
+        if (after) after.call(this, ctx, arguments);
+        return r;
+      };
+    }
+
+    wrap('selectRole', null, (_, a) => ev('role_select', { role: a[0] }));
+
+    let rerolling = false;
+    wrap('rerollCompany', () => { rerolling = true; }, () => { rerolling = false; });
+    wrap('applyCompanyAndShowBriefing', null, (_, a) => {
+      if (!session || session.ended_at) newSession();
+      if (rerolling) rerolls++;
+      session.role = gameState.selectedRole;
+      session.company = a[0] && (a[0].id || a[0].name);
+      session.company_rerolls = rerolls;
+      ev('company_assigned', { company: session.company, role: session.role, reroll: rerolling, stats: snap() });
+    });
+
+    wrap('beginInternship', null, () => { ev('begin', { role: gameState.selectedRole, company: session && session.company, stats: snap() }); });
+
+    wrap('renderEventScreen', null, () => {
+      if (gameState.screen === 'event' && eventShownAt === null) eventShownAt = now();
+      if (gameState.screen === 'feedback' && feedbackShownAt === null) feedbackShownAt = now();
+    });
+
+    wrap('makeChoice', (idx) => {
+      if (gameState.screen !== 'event') return null;
+      const scenarios = ROLE_SCENARIOS[gameState.selectedRole] || ROLE_SCENARIOS.dev;
+      const e = scenarios[Math.min(gameState.week - 1, scenarios.length - 1)] || scenarios[0];
+      const c = e.choices[idx] || e.choices[0];
+      const order = choiceOrder(e.choices.length).slice();
+      return { week: gameState.week, e, c, idx, order, pos: order.indexOf(idx), before: snap(), rt: eventShownAt ? now() - eventShownAt : null, input: lastInput };
+    }, (ctx) => {
+      if (!ctx) return;
+      if (!session) newSession();
+      const fin = gameState.weeklyFinancialReport || {};
+      const score = rubricScore(ctx.c);
+      const row = {
+        t: iso(now()), week: ctx.week, role: gameState.selectedRole, company: session.company,
+        scenario_title: ctx.e.title, source_ref: ctx.e.sourceRef || '',
+        choice_idx: ctx.idx, display_pos: ctx.pos, display_order: ctx.order.map(i => i + 1).join('|'), choice_text: ctx.c.text,
+        rubric_score: score,
+        choice_delta: ctx.c.stats, choice_cost: ctx.c.cost || 0,
+        rt_ms: ctx.rt, input: ctx.input, feedback_ms: null,
+        before: ctx.before, after: snap(), net_money: fin.netMoneyDelta,
+        sent_back: !!gameState.isSentBack
+      };
+      session.choices.push(row);
+      session.weeks_completed = ctx.week;
+      if (score !== null) { session.score_total += score; session.score_max += 2; }
+      eventShownAt = null; feedbackShownAt = now();
+      persist();
+    });
+
+    wrap('nextWeek', () => {
+      if (session && session.choices.length && feedbackShownAt) session.choices[session.choices.length - 1].feedback_ms = now() - feedbackShownAt;
+      feedbackShownAt = null;
+    }, () => { persist(); });
+
+    wrap('selectCareerChoice', null, (_, a) => { if (session) session.career_choice = a[0]; ev('career_choice', { choice: a[0] }); });
+
+    wrap('toggleResearchModal', null, () => ev('research_modal', { week: gameState.week }));
+
+    // ฉบับ 0.4 ไม่มีการส่งตัวกลับ ผู้เล่นทุกคนจบครบ 16 สัปดาห์
+    wrap('renderEndingScreen', null, (_, a) => {
+      if (!session || session.ended_at) return;
+      const h = a[0] && a[0].querySelector('h1,h2,h3');
+      session.ending_badge = 'COMPLETED';
+      session.ending_title = h ? h.textContent.trim() : '';
+      session.final_stats = snap();
+      session.sent_back = !!gameState.isSentBack;
+      session.ended_at = iso(now());
+      ev('ending', { badge: session.ending_badge });
+      send(session);
+      // แสดงรหัสอ้างอิงให้ผู้เล่นส่งอาจารย์
+      const tag = document.createElement('div');
+      tag.className = 'mt-3 text-center text-[11px] font-mono text-slate-400';
+      tag.textContent = `รหัสอ้างอิงการเล่น: ${session.session_id.slice(0, 8)}${participant.pid ? ' · ' + participant.pid : ''} · รอบที่ ${session.attempt}`;
+      a[0] && a[0].appendChild(tag);
+    });
+
+    wrap('restartGame', () => { if (session && !session.ended_at) { ev('abandon', { week: gameState.week }); session.ended_at = iso(now()); session.ending_badge = 'ABANDONED'; persist(); send(session); } },
+      () => { session = null; });
+
+    window.addEventListener('pagehide', () => { if (session && !session.ended_at && session.choices.length) send(Object.assign({}, session, { partial: true })); });
+
+    // ---- EXPORT ----
+    function dl(name, text, type) {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob(['﻿' + text], { type }));
+      a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    }
+    const esc = v => { v = v == null ? '' : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    const STATS = ['skill', 'energy', 'sanity', 'karma', 'money'];
+    function choicesCSV(all) {
+      const head = ['session_id', 'pid', 'group', 'attempt', 'role', 'company', 'week', 'scenario_title', 'source_ref', 'choice_idx', 'display_pos', 'display_order', 'choice_text', 'rubric_score', 'rt_ms', 'feedback_ms', 'input']
+        .concat(STATS.map(s => s + '_before'), STATS.map(s => s + '_after'), ['net_money', 'timestamp']);
+      const rows = [head.join(',')];
+      all.forEach(s => s.choices.forEach(c => rows.push([s.session_id, s.pid, s.group, s.attempt, c.role, c.company, c.week, c.scenario_title, c.source_ref, c.choice_idx + 1, c.display_pos + 1, c.display_order, c.choice_text, c.rubric_score, c.rt_ms, c.feedback_ms, c.input]
+        .concat(STATS.map(k => c.before[k]), STATS.map(k => c.after[k]), [c.net_money, c.t]).map(esc).join(','))));
+      return rows.join('\n');
+    }
+    function sessionsCSV(all) {
+      const head = ['session_id', 'pid', 'group', 'attempt', 'role', 'company', 'company_rerolls', 'weeks_completed', 'ending_badge', 'score_total', 'score_max']
+        .concat(STATS.map(s => 'final_' + s), ['started_at', 'ended_at', 'tab_hidden_count', 'research_modal_count', 'game_version', 'cond_shuffle', 'cond_company_lock']);
+      const rows = [head.join(',')];
+      all.forEach(s => {
+        const fs = s.final_stats || (s.choices.length ? s.choices[s.choices.length - 1].after : {});
+        rows.push([s.session_id, s.pid, s.group, s.attempt, s.role, s.company, s.company_rerolls, s.weeks_completed, s.ending_badge || 'INCOMPLETE', s.score_total, s.score_max]
+          .concat(STATS.map(k => fs[k]), [s.started_at, s.ended_at, s.events.filter(e => e.type === 'tab_hidden').length, s.events.filter(e => e.type === 'research_modal').length, s.game_version, s.cond_shuffle, s.cond_company_lock]).map(esc).join(','));
+      });
+      return rows.join('\n');
+    }
+    const stamp = () => new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
+    window.ResearchLog = {
+      all: loadAll,
+      exportJSON: () => dl(`swe-intern-v04-log_${stamp()}.json`, JSON.stringify(loadAll(), null, 2), 'application/json'),
+      exportChoicesCSV: () => dl(`swe-intern-v04-choices_${stamp()}.csv`, choicesCSV(loadAll()), 'text/csv'),
+      exportSessionsCSV: () => dl(`swe-intern-v04-sessions_${stamp()}.csv`, sessionsCSV(loadAll()), 'text/csv'),
+      clear: () => { if (confirm('ลบ log ทั้งหมดในเครื่องนี้?')) { saveAll([]); session = null; renderPanel(); } }
+    };
+
+    // ---- UI: แผงผู้วิจัย (?admin) ----
+    function renderPanel() {
+      let p = document.getElementById('rlPanel');
+      if (!ADMIN_MODE) return;
+      if (!p) {
+        p = document.createElement('div'); p.id = 'rlPanel'; document.body.appendChild(p);
+        p.className = 'fixed bottom-3 right-3 z-50 bg-[#0d1736] border-2 border-[#dfbd69] rounded-lg p-3 text-xs text-slate-200 font-mono shadow-2xl space-y-1.5 w-60';
+        p.innerHTML = `<div class="font-bold text-[#dfbd69]">📊 Research Log</div>
+        <div id="rlCount"></div>
+        <div>endpoint: ${ENDPOINT ? 'ON' : 'local only'}</div>
+        <button onclick="ResearchLog.exportChoicesCSV()" class="w-full py-1 border border-[#16234d] rounded hover:bg-[#16234d]">⬇ choices.csv (รายสัปดาห์)</button>
+        <button onclick="ResearchLog.exportSessionsCSV()" class="w-full py-1 border border-[#16234d] rounded hover:bg-[#16234d]">⬇ sessions.csv (รายรอบ)</button>
+        <button onclick="ResearchLog.exportJSON()" class="w-full py-1 border border-[#16234d] rounded hover:bg-[#16234d]">⬇ raw.json</button>
+        <button onclick="ResearchLog.clear()" class="w-full py-1 border border-red-800 text-red-400 rounded hover:bg-red-950">ลบ log</button>`;
+      }
+      const all = loadAll();
+      p.querySelector('#rlCount').textContent = `sessions: ${all.length} · จบเกม: ${all.filter(s => s.ending_badge === 'COMPLETED').length}`;
+    }
+    setInterval(renderPanel, 3000); renderPanel();
+
+    // ---- UI: หน้ายินยอม + รหัสผู้เข้าร่วม (?study) ----
+    if (STUDY_MODE && !participant.consent) {
+      const o = document.createElement('div');
+      o.className = 'fixed inset-0 z-[60] bg-black/80 flex items-center justify-center p-4';
+      o.innerHTML = `<div class="bg-[#0d1736] border-2 border-[#dfbd69] rounded-xl p-5 max-w-md w-full text-slate-200 text-sm space-y-3">
+        <div class="text-[#dfbd69] font-bold text-base">การเก็บข้อมูลเพื่อการวิจัย</div>
+        <p>เกมนี้จะบันทึกตัวเลือกที่คุณเลือก เวลาที่ใช้ตัดสินใจ และผลลัพธ์ของเกม เพื่อใช้ในงานวิจัยด้านการศึกษาเท่านั้น ไม่มีการเก็บชื่อ-นามสกุล ข้อมูลจะถูกรายงานแบบภาพรวม และการเข้าร่วมหรือไม่ ไม่มีผลต่อคะแนนรายวิชา</p>
+        <input id="rlPid" class="w-full bg-[#060c1d] border border-[#16234d] rounded px-3 py-2 font-mono" placeholder="รหัสผู้เข้าร่วม (ที่ได้รับจากอาจารย์)">
+        <label class="flex items-center gap-2"><input id="rlOk" type="checkbox"> ข้าพเจ้ายินยอมเข้าร่วมการวิจัย</label>
+        <div id="rlErr" class="hidden text-red-400 text-xs">กรุณากรอกรหัสและติ๊กยินยอม</div>
+        <div class="flex gap-2"><button id="rlGo" class="flex-1 py-2 btn-gold-65m font-bold">เริ่ม</button>
+        <button id="rlNo" class="flex-1 py-2 border border-[#16234d] rounded">เล่นโดยไม่บันทึก</button></div></div>`;
+      document.body.appendChild(o);
+      o.querySelector('#rlPid').value = participant.pid;
+      o.querySelector('#rlPid').focus();
+      // กันไม่ให้ปุ่มลัดของเกมทำงานขณะหน้ายินยอมเปิดอยู่
+      const block = e => { if (!o.isConnected) { window.removeEventListener('keydown', block, true); return; } if (!o.contains(e.target)) { e.preventDefault(); e.stopImmediatePropagation(); } };
+      window.addEventListener('keydown', block, true);
+      o.addEventListener('keydown', e => e.stopPropagation());
+      o.querySelector('#rlGo').onclick = () => {
+        const pid = o.querySelector('#rlPid').value.trim();
+        if (!o.querySelector('#rlOk').checked || !pid) { o.querySelector('#rlErr').classList.remove('hidden'); return; }
+        participant = { pid, group: participant.group, consent: true };
+        sessionStorage.setItem(STORE_KEY + '_p', JSON.stringify(participant));
+        o.remove();
+      };
+      o.querySelector('#rlNo').onclick = () => { window.__rlDisabled = true; o.remove(); };
+    }
+    // บันทึกเฉพาะโหมด study ที่ยินยอมแล้ว (ลิงก์ปกติไม่บันทึกอะไรเลย)
+    if (!STUDY_MODE) window.__rlDisabled = true;
+    // ถ้าไม่ยินยอม ไม่บันทึก
+    const _persist = persist, _send = send;
+    persist = function () { if (!window.__rlDisabled) _persist(); };
+    send = function (p) { if (!window.__rlDisabled) _send(p); };
+  })();
   </script>
 
 </body>

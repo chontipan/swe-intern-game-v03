@@ -1,0 +1,14 @@
+name = "swe-intern-research-log"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+[vars]
+# โดเมนที่อนุญาตให้ส่งข้อมูล (คั่นด้วยจุลภาค) เว้นว่าง = รับทุกที่
+ALLOWED_ORIGINS = "https://chontipan.github.io"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "swe-intern-research-log"
+database_id = "REPLACE_WITH_DATABASE_ID"
+
+# รหัสสำหรับดาวน์โหลดข้อมูล ตั้งด้วย: npx wrangler secret put EXPORT_TOKEN

@@ -61,11 +61,11 @@ cd worker
 npx wrangler login                                   # เปิดเบราว์เซอร์ให้ล็อกอิน Cloudflare
 npx wrangler d1 create swe-intern-research-log       # คัดลอก database_id ที่ได้ไปใส่ใน wrangler.toml
 npx wrangler d1 execute swe-intern-research-log --remote --file schema.sql
-npx wrangler secret put EXPORT_TOKEN                 # ตั้งรหัสสำหรับดาวน์โหลดข้อมูล
+npx wrangler secret put EXPORT_TOKEN                 # ตั้งรหัสสำหรับดาวน์โหลดข้อมูล (พิมพ์เอง อย่า pipe จาก PowerShell เพราะจะติดขึ้นบรรทัดใหม่)
 npx wrangler deploy                                  # ได้ URL https://swe-intern-research-log.<ชื่อบัญชี>.workers.dev
 ```
 
-นำ URL ที่ได้ (ลงท้ายด้วย `/`) ไปใส่ใน `DEFAULT_ENDPOINT` ใน `index.html` หรือส่งผ่าน `?endpoint=`
+ตอนนี้ deploy แล้วที่ `https://swe-intern-research-log.chontipan.workers.dev/` (ตั้งไว้ใน `DEFAULT_ENDPOINT` แล้ว) ถ้า deploy ใหม่ที่อื่น ให้นำ URL ที่ได้ (ลงท้ายด้วย `/`) ไปใส่ใน `DEFAULT_ENDPOINT` ใน `index.html` หรือส่งผ่าน `?endpoint=`
 Worker รับข้อมูลเฉพาะจาก `https://chontipan.github.io` (แก้ได้ที่ `ALLOWED_ORIGINS` ใน `wrangler.toml`)
 
 ดาวน์โหลดข้อมูล (ใส่รหัส EXPORT_TOKEN):

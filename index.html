@@ -2227,7 +2227,7 @@
     const GAME_VERSION = STUDY_CFG.version;
     const LOG_VERSION = 'log-3';
     // URL ของ Cloudflare Worker (โฟลเดอร์ worker/) เว้นว่าง = เก็บในเครื่องอย่างเดียว หรือส่งผ่าน ?endpoint=...
-    const DEFAULT_ENDPOINT = '';
+    const DEFAULT_ENDPOINT = 'https://swe-intern-research-log.chontipan.workers.dev/';
     const STORE_KEY = 'sweIntern_v04_researchLog';
 
     const qs = new URLSearchParams(location.search);
@@ -2279,7 +2279,7 @@
     function send(payload) {
       if (!ENDPOINT || !STUDY_MODE || !participant.consent) return;
       try {
-        fetch(ENDPOINT, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(payload), keepalive: true });
+        fetch(ENDPOINT, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(payload), keepalive: true }).catch(() => {}); // เครือข่ายล่มไม่ให้เกมเสีย ข้อมูลยังอยู่ใน localStorage
       } catch (e) {}
     }
 

@@ -9,6 +9,6 @@ ALLOWED_ORIGINS = "https://chontipan.github.io"
 [[d1_databases]]
 binding = "DB"
 database_name = "swe-intern-research-log"
-database_id = "REPLACE_WITH_DATABASE_ID"
+database_id = "7bfa05d1-e61a-48ea-bd66-962490cca2b6"
 
 # รหัสสำหรับดาวน์โหลดข้อมูล ตั้งด้วย: npx wrangler secret put EXPORT_TOKEN

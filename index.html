@@ -83,6 +83,7 @@
       background: #1a2c5a;
       border-radius: 3px;
     }
+  .life-stat{display:none!important}
   </style>
 </head>
 <body class="min-h-screen flex flex-col items-center justify-start p-2 sm:p-4 selection:bg-[#e5a83b] selection:text-black"><div style="padding:10px;background:#fff5d6;color:#182138;text-align:center;position:relative;z-index:1">ฉบับ 0.5 (ร่าง) สถานการณ์จากงานวิจัย — รอผู้เชี่ยวชาญตรวจ • 16 ตอนเป็นลำดับเกม ไม่ใช่ระยะเวลาทดลอง • คะแนน/การเงินเป็นค่าจำลอง</div>
@@ -111,7 +112,7 @@
       <!-- Right: Stats Bar with Exact Icons & Progress Bars from 1 in 65M -->
       <div id="headerStats" class="flex flex-wrap items-center gap-3 sm:gap-4 text-xs font-mono">
         <!-- Energy (Heart) -->
-        <div class="flex items-center gap-1.5" title="พลังกาย / สุขภาพ (ต่ำกว่า 30 สมองล้า, 0 ล้มป่วยส่งตัวกลับ)">
+        <div class="flex items-center gap-1.5 life-stat" title="พลังกาย / สุขภาพ (ต่ำกว่า 30 สมองล้า, 0 ล้มป่วยส่งตัวกลับ)">
           <span class="text-red-400 text-sm">❤️</span>
           <span id="statEnergyVal" class="font-bold text-slate-100">80</span>
           <div class="w-10 h-2 bg-[#16234d] rounded-full overflow-hidden hidden sm:block">
@@ -119,7 +120,7 @@
           </div>
         </div>
         <!-- Sanity (Smiley) -->
-        <div class="flex items-center gap-1.5" title="สุขภาพจิต / ความสุข (ต่ำกว่า 30 เกิด Imposter Syndrome, 0 หมดไฟลาออก)">
+        <div class="flex items-center gap-1.5 life-stat" title="สุขภาพจิต / ความสุข (ต่ำกว่า 30 เกิด Imposter Syndrome, 0 หมดไฟลาออก)">
           <span class="text-[#ffd600] text-sm">😊</span>
           <span id="statSanityVal" class="font-bold text-slate-100">75</span>
           <div class="w-10 h-2 bg-[#16234d] rounded-full overflow-hidden hidden sm:block">
@@ -127,7 +128,7 @@
           </div>
         </div>
         <!-- Skill (Book) -->
-        <div class="flex items-center gap-1.5" title="ทักษะวิชาชีพ (กำหนดคุณภาพงานและโอกาสได้ Return Offer)">
+        <div class="flex items-center gap-1.5" title="ทักษะ: เพิ่มเมื่อเลือกแนวทางที่สอดคล้องกับงานวิจัย">
           <span class="text-[#00e5ff] text-sm">📘</span>
           <span id="statSkillVal" class="font-bold text-slate-100">30</span>
           <div class="w-10 h-2 bg-[#16234d] rounded-full overflow-hidden hidden sm:block">
@@ -135,7 +136,7 @@
           </div>
         </div>
         <!-- Karma / Connection (Tie) -->
-        <div class="flex items-center gap-1.5" title="บารมี / คอนเนกชัน (พี่เลี้ยงช่วยเซฟเวลาพลาด, 0 โดนทำเรื่องส่งตัวกลับ)">
+        <div class="flex items-center gap-1.5 life-stat" title="บารมี / คอนเนกชัน (พี่เลี้ยงช่วยเซฟเวลาพลาด, 0 โดนทำเรื่องส่งตัวกลับ)">
           <span class="text-[#26a69a] text-sm">👔</span>
           <span id="statKarmaVal" class="font-bold text-slate-100">40</span>
           <div class="w-10 h-2 bg-[#16234d] rounded-full overflow-hidden hidden sm:block">
@@ -143,7 +144,7 @@
           </div>
         </div>
         <!-- Money (Coin) -->
-        <div class="flex items-center gap-1.5" title="เงินเก็บสะสม (เบี้ยเลี้ยง หักค่าเดินทาง ค่ากิน ค่าหอพัก)">
+        <div class="flex items-center gap-1.5 life-stat" title="เงินเก็บสะสม (เบี้ยเลี้ยง หักค่าเดินทาง ค่ากิน ค่าหอพัก)">
           <span class="text-[#fbc02d] text-sm">💰</span>
           <span id="statMoneyVal" class="font-bold text-[#fbc02d]">฿3,000</span>
         </div>
@@ -1267,8 +1268,6 @@
         renderBriefingScreen(container);
       } else if (gameState.screen === 'event' || gameState.screen === 'feedback') {
         renderEventScreen(container);
-      } else if (gameState.screen === 'job_offer') {
-        renderJobOfferScreen(container);
       } else if (gameState.screen === 'ending') {
         renderEndingScreen(container);
       }
@@ -1287,14 +1286,14 @@
 
       if (gameState.screen === 'start') {
         if (internTitle) internTitle.innerText = "ชีวิตเด็กฝึกงานเอสอี";
-        if (headerSubtitle) headerSubtitle.innerText = "เตรียมตัวเริ่มต้นชีวิตสหกิจศึกษา 16 สัปดาห์ · มีค่าครองชีพและค่าหอจริง";
+        if (headerSubtitle) headerSubtitle.innerText = "เตรียมตัวเริ่มต้นชีวิตสหกิจศึกษา 16 สัปดาห์";
         if (weekBadge) weekBadge.innerText = "16 WEEKS";
       } else if (gameState.screen === 'briefing') {
         const compName = gameState.company ? gameState.company.name.split(' ')[0] : 'Tech Corp';
         if (internTitle) internTitle.innerText = `ปฐมนิเทศสหกิจศึกษา · [${roleObj.badge}] · ${compName}`;
         if (headerSubtitle) {
           const daily = gameState.company ? gameState.company.dailyStipend : 500;
-          headerSubtitle.innerText = `ผลการสุ่มบริษัท & สรุปข้อมูลนิสิตฝึกงาน · เบี้ยเลี้ยง ฿${daily}/วัน`;
+          headerSubtitle.innerText = `ผลการสุ่มบริษัท & สรุปข้อมูลนิสิตฝึกงาน`;
         }
         if (weekBadge) weekBadge.innerText = "WEEK 0";
       } else {
@@ -1302,7 +1301,7 @@
         if (internTitle) internTitle.innerText = `เด็กฝึกงาน [${roleObj.badge}] · ${compName}`;
         if (headerSubtitle) {
           const daily = gameState.company ? gameState.company.dailyStipend : 500;
-          headerSubtitle.innerText = `เบี้ยเลี้ยง ฿${daily}/วัน · สัปดาห์ที่ ${gameState.week} / 16`;
+          headerSubtitle.innerText = `สัปดาห์ที่ ${gameState.week} / 16`;
         }
         if (weekBadge) weekBadge.innerText = `WEEK ${gameState.week}/16`;
       }
@@ -1498,7 +1497,7 @@
                 </div>
 
                 <!-- Financial Structure Overview -->
-                <div class="grid grid-cols-3 gap-2 pt-1 font-mono text-center">
+                <div class="life-stat grid grid-cols-3 gap-2 pt-1 font-mono text-center">
                   <div class="bg-[#091229] border border-[#16234d] p-1.5 rounded">
                     <div class="text-[9px] text-slate-400">เบี้ยเลี้ยงรายวัน</div>
                     <div class="text-xs font-bold text-[#ffd600]">฿${comp.dailyStipend.toLocaleString()}/วัน</div>
@@ -1517,7 +1516,7 @@
                 </div>
 
                 <!-- Trait / Stat Modifiers from Company -->
-                <div class="text-[11px] bg-emerald-950/40 border border-emerald-500/30 rounded p-2 text-emerald-300 flex flex-wrap items-center justify-between gap-1">
+                <div class="life-stat text-[11px] bg-emerald-950/40 border border-emerald-500/30 rounded p-2 text-emerald-300 flex flex-wrap items-center justify-between gap-1">
                   <span class="font-bold flex items-center gap-1">★ ผลต่อค่าสถานะเริ่มต้น:</span>
                   <span class="font-mono text-[10px]">
                     ${comp.bonus.skill ? `ทักษะ ${comp.bonus.skill > 0 ? '+' : ''}${comp.bonus.skill} · ` : ''}
@@ -1576,7 +1575,7 @@
 
               <!-- Net Initial Stats Bars -->
               <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-[11px] pt-1">
-                <div class="bg-[#091229] p-2 rounded border border-[#16234d]">
+                <div class="life-stat bg-[#091229] p-2 rounded border border-[#16234d]">
                   <div class="flex items-center justify-between text-red-400 font-bold mb-1">
                     <span>❤️ พลังกาย</span>
                     <span class="font-mono">${s.energy}/100</span>
@@ -1587,7 +1586,7 @@
                   <div class="text-[9px] text-slate-400 mt-1">&lt;30 ล้าสะสม, 0 = ล้มป่วยส่งตัวกลับ</div>
                 </div>
 
-                <div class="bg-[#091229] p-2 rounded border border-[#16234d]">
+                <div class="life-stat bg-[#091229] p-2 rounded border border-[#16234d]">
                   <div class="flex items-center justify-between text-[#ffd600] font-bold mb-1">
                     <span>😊 สุขภาพจิต</span>
                     <span class="font-mono">${s.sanity}/100</span>
@@ -1606,10 +1605,10 @@
                   <div class="w-full bg-[#16234d] h-1.5 rounded-full overflow-hidden">
                     <div class="bg-[#00e5ff] h-full rounded-full" style="width: ${Math.min(100, s.skill)}%"></div>
                   </div>
-                  <div class="text-[9px] text-slate-400 mt-1">ยิ่งสูงยิ่งแก้ปัญหาไว ลุ้นรับ Return Offer</div>
+                  <div class="text-[9px] text-slate-400 mt-1">เพิ่มเมื่อเลือกแนวทางที่สอดคล้องกับงานวิจัย</div>
                 </div>
 
-                <div class="bg-[#091229] p-2 rounded border border-[#16234d]">
+                <div class="life-stat bg-[#091229] p-2 rounded border border-[#16234d]">
                   <div class="flex items-center justify-between text-[#26a69a] font-bold mb-1">
                     <span>👔 บารมี/สายสัมพันธ์</span>
                     <span class="font-mono">${s.karma}/100</span>
@@ -1620,7 +1619,7 @@
                   <div class="text-[9px] text-slate-400 mt-1">พี่เลี้ยงช่วยเซฟเวลาพลาด, 0 = โดนส่งตัวกลับ</div>
                 </div>
 
-                <div class="bg-[#091229] p-2 rounded border border-[#16234d] sm:col-span-2">
+                <div class="life-stat bg-[#091229] p-2 rounded border border-[#16234d] sm:col-span-2">
                   <div class="flex items-center justify-between text-[#dfbd69] font-bold mb-1">
                     <span>💰 เงินเก็บเริ่มต้นในบัญชี</span>
                     <span class="font-mono text-xs">฿${s.money.toLocaleString()}</span>
@@ -1722,7 +1721,7 @@
             </div>
 
             <!-- Financial State & Living Conditions Box -->
-            <div class="mt-3 bg-[#0b132b] border border-[#16234d] p-2.5 rounded-lg text-xs font-mono">
+            <div class="life-stat mt-3 bg-[#0b132b] border border-[#16234d] p-2.5 rounded-lg text-xs font-mono">
               <div class="flex justify-between items-center text-slate-300">
                 <span>ค่ากิน & เดินทางสัปดาห์นี้: <strong class="text-red-300">-฿${gameState.company ? gameState.company.weeklyLivingCost : 1300}</strong></span>
                 <span>เบี้ยเลี้ยง: <strong class="text-emerald-400">+฿${gameState.company ? gameState.company.dailyStipend * 5 : 2500}</strong></span>
@@ -1806,7 +1805,7 @@
                   ${gameState.lastFeedback}
                 </p>
 
-                ${gameState.weeklyFinancialReport ? `
+                ${false && gameState.weeklyFinancialReport ? `
                   <div class="bg-[#080f24] border border-[#16234d] p-3 rounded text-[11px] font-mono text-slate-300 space-y-1.5 shadow">
                     <div class="font-bold text-[#e5a83b] flex items-center justify-between border-b border-[#16234d] pb-1">
                       <span>📊 บัญชีการเงินสัปดาห์ที่ ${gameState.week}:</span>
@@ -1857,145 +1856,6 @@
     }
 
 
-    // 2.5 JOB OFFER SCREEN (โดนชวนให้ทำงานต่อ / Return Offer Negotiation)
-    function renderJobOfferScreen(container) {
-      const comp = gameState.company || COMPANIES[0];
-      const roleObj = ROLES[gameState.selectedRole] || ROLES.dev;
-
-      // Realistic salary offer based on company
-      let baseSalary = 35000;
-      let perkText = "เบียร์ฟรีทุกศุกร์ + โควต้าซื้อ Gadget ฿20,000";
-      if (comp.id === 'startup') {
-        baseSalary = 38000;
-        perkText = "หุ้น ESOP 0.1% + กาแฟดริปไม่อั้น + Flexible Hours";
-      } else if (comp.id === 'bigcorp') {
-        baseSalary = 45000;
-        perkText = "โบนัส 3-5 เดือน + ประกันกลุ่ม OPD/IPD + กองทุนสำรองเลี้ยงชีพ";
-      } else if (comp.id === 'softwarehouse') {
-        baseSalary = 36000;
-        perkText = "ค่าคอมมิชชันโปรเจกต์ + คอร์สเรียนฟรีปีละ ฿30,000";
-      } else if (comp.id === 'gov') {
-        baseSalary = 28000;
-        perkText = "สิทธิเบิกจ่ายรักษาพยาบาล + บรรจุข้าราชการ/พนักงานรัฐ";
-      }
-
-      const offerChoices = [
-        {
-          id: 'fulltime',
-          title: "ตกลงเซ็นสัญญาพนักงานประจำ (Full-Time Junior SE)",
-          desc: `รับเงินเดือน ฿${baseSalary.toLocaleString()}/เดือน (${perkText}) เริ่มงานทันทีหลังเรียนจบ!`,
-          hint: "การันตีอนาคตมั่นคง · เงินเดือนสตาร์ทสวย · พี่ๆ ในทีมฉลองเลี้ยงหมูกระทะ!"
-        },
-        {
-          id: 'parttime',
-          title: "ขอทำ Part-Time / Remote ควบเรียนปี 4 เทอมสุดท้าย",
-          desc: `20 ชม./สัปดาห์ รับ ฿${Math.round(baseSalary * 0.55).toLocaleString()}/เดือน ทำจากหอได้ เรียนจบแล้วปรับเป็น Full-Time ทันที`,
-          hint: "ยิงปืนนัดเดียวได้นกสองตัว · มีเงินใช้ไม่รบกวนทางบ้าน · ประสบการณ์นำเพื่อนร่วมรุ่น"
-        },
-        {
-          id: 'bigtech',
-          title: "ขอบคุณอย่างจริงใจ แต่ขอปฏิเสธเพื่อไปล่าฝัน Big Tech ระดับโลก",
-          desc: "เตรียมยื่น Resume สมัครบริษัท Tech ระดับท็อป (Shopee, Agoda, Line Man หรือ FAANG)",
-          hint: "เดิมพันสูง · มีโอกาสได้เงินเดือน ฿55,000 - ฿80,000+ หรือโกอินเตอร์"
-        },
-        {
-          id: 'rest',
-          title: "ขอขอบคุณและพักผ่อน กลับไปทำวิทยานิพนธ์และนอนกอดแมว",
-          desc: "ให้รางวัลชีวิตหลังจากสู้รบมา 16 สัปดาห์ พักฟื้นสภาพจิตใจให้เต็ม 100 ก่อนเริ่มหางานใหม่",
-          hint: "+ความสุขเต็ม 100 · ร่างกายฟื้นฟูสมบูรณ์ · ไม่ต้องเร่งรีบ"
-        }
-      ];
-
-      container.innerHTML = `
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-          
-          <!-- LEFT COLUMN: Gold-Bordered 16:9 Viewport (Meeting Room Offer) -->
-          <div class="lg:col-span-6 flex flex-col justify-between">
-            <div>
-              <div class="gold-box rounded-lg overflow-hidden bg-[#030a1a] relative aspect-[16/9] w-full flex items-center justify-center shadow-lg">
-                ${SCENE_ARTS.job_offer}
-
-                <div class="absolute top-3 left-3 bg-[#0d1736]/90 border border-[#dfbd69] px-2.5 py-1 rounded text-xs font-bold font-mono text-[#dfbd69]">
-                  ★ OFFICIAL RETURN OFFER
-                </div>
-              </div>
-
-              <!-- Offer Context Badge -->
-              <div class="mt-3 bg-[#0c1633] border border-[#16234d] rounded-lg p-3 font-mono text-xs">
-                <div class="flex items-center justify-between text-slate-300 mb-1">
-                  <span>ผู้ยื่นข้อเสนอ: <strong class="text-white">${comp.name}</strong></span>
-                  <span class="text-[#e5a83b] font-bold">16 WEEKS PASSED</span>
-                </div>
-                <div class="text-[11px] text-slate-400">
-                  Tech Lead และฝ่ายบุคคลลงความเห็นว่าศักยภาพของคุณตรงใจทีมมาก จึงนัดคุยเป็นการส่วนตัว
-                </div>
-              </div>
-            </div>
-
-            <!-- Intern Current Stats Recap -->
-            <div class="mt-3 flex items-center justify-between text-xs text-slate-400 font-mono pt-2 border-t border-[#16234d]">
-              <span>ทักษะ: <strong class="text-cyan-400">${gameState.stats.skill}</strong></span>
-              <span>บารมี: <strong class="text-teal-400">${gameState.stats.karma}</strong></span>
-              <span class="text-[#fbc02d] font-bold">เงินเก็บ: ฿${gameState.stats.money.toLocaleString()}</span>
-            </div>
-          </div>
-
-          <!-- RIGHT COLUMN: Dialogue & 4 Career Choices -->
-          <div class="lg:col-span-6 flex flex-col justify-between space-y-3">
-            <div>
-              <div class="flex items-center gap-2 text-xs font-mono text-[#dfbd69] mb-1">
-                <span>โอกาสทองก้าวสำคัญของชีวิต</span>
-                <span>·</span>
-                <span class="bg-[#16234d] text-slate-200 px-1.5 py-0.2 rounded font-bold">${roleObj.badge}</span>
-              </div>
-
-              <div class="border-l-4 border-emerald-500 bg-[#0c1633] p-3 rounded-r text-xs sm:text-sm text-slate-200 leading-relaxed font-medium">
-                "น้องครับ 4 เดือนที่ผ่านมาน้องพิสูจน์ให้ทุกคนเห็นแล้วว่าเก่งและเข้ากับทีมได้ดีมาก พี่ๆ ในแผนกคุยกันแล้วว่า ไม่อยากให้น้องไปไหน... สนใจมาร่วมทีมประจำกับเราไหมครับ?"
-              </div>
-
-              <h2 class="text-lg sm:text-xl font-bold text-white mt-2 leading-snug">
-                คุณได้รับคำชวนให้ทำงานต่อ! จะตัดสินใจอย่างไร?
-              </h2>
-            </div>
-
-            <!-- 4 Career Choice Cards -->
-            <div class="space-y-2">
-              ${offerChoices.map((c, idx) => `
-                <button onclick="selectCareerChoice('${c.id}')" class="choice-card-65m w-full text-left p-3 flex items-start gap-3 group">
-                  <span class="w-5 h-5 text-xs font-mono font-bold text-[#dfbd69] shrink-0 mt-0.5">
-                    ${idx + 1}
-                  </span>
-                  <div class="flex-1">
-                    <div class="text-xs sm:text-sm font-semibold text-slate-100 group-hover:text-white transition">
-                      ${c.title}
-                    </div>
-                    <div class="text-[11px] text-slate-300 mt-0.5">
-                      ${c.desc}
-                    </div>
-                    <div class="text-[10px] text-[#38bdf8] mt-1 font-mono">
-                      ${c.hint}
-                    </div>
-                  </div>
-                </button>
-              `).join('')}
-            </div>
-
-            <div class="text-[11px] text-slate-400 font-mono text-center sm:text-left">
-              กดตัวเลข 1, 2, 3 หรือ 4 บนแป้นพิมพ์เพื่อเลือกเส้นทางชีวิต
-            </div>
-          </div>
-
-        </div>
-      `;
-    }
-
-    function selectCareerChoice(choiceId) {
-      playSound('success');
-      gameState.careerChoice = choiceId;
-      gameState.screen = 'ending';
-      render();
-    }
-
     // 3. ENDING SCREEN (Normal Endings + SENT BACK F ENDING)
     function renderEndingScreen(container) {
       container.innerHTML=`<div class="p-8 space-y-5"><h2 class="text-2xl">จบกิจกรรมสถานการณ์จำลอง 16 ตอน</h2><p>คะแนนในเกมเป็นกลไกการเรียนรู้ ไม่ใช่ผลประเมินผ่านฝึกงานหรือคำรับรองว่าจะได้งาน</p><p>ทบทวนเหตุผล สิทธิ์ในการตัดสินใจ และข้อมูลที่ควรตรวจเพิ่มในบทบาทของตนร่วมกับผู้สอน</p><button class="p-4 border rounded" onclick="restartGame()">เริ่มใหม่</button></div>`;
@@ -2030,7 +1890,7 @@
       gameState.company = comp;
       const baseRole = ROLES[gameState.selectedRole].init;
       gameState.stats = {
-        skill: baseRole.skill + (comp.bonus.skill || 0),
+        skill: baseRole.skill,
         energy: baseRole.energy + (comp.bonus.energy || 0),
         sanity: baseRole.sanity + (comp.bonus.sanity || 0),
         karma: baseRole.karma + (comp.bonus.karma || 0),
@@ -2139,7 +1999,7 @@
       // Learning edition: all learners can complete all scenarios.
       const skillDelta = (choice.stats.skill || 0) > 0 ? `+${choice.stats.skill} 📘` : `${choice.stats.skill || 0} 📘`;
       const moneyText = netMoneyDelta >= 0 ? `+฿${netMoneyDelta}` : `-฿${Math.abs(netMoneyDelta)}`;
-      gameState.lastToast = `${skillDelta} · ${moneyText} สัปดาห์นี้`;
+      gameState.lastToast = `${skillDelta} สัปดาห์นี้`;
       gameState.lastFeedback = choice.feedback + ev.commonLessonHtml;
 
       gameState.screen = 'feedback';
@@ -2198,11 +2058,6 @@
         else if (e.key === '3') makeChoice(choiceAtPos(2));
       } else if (gameState.screen === 'feedback') {
         if (e.key === 'Enter' || e.key === ' ') nextWeek();
-      } else if (gameState.screen === 'job_offer') {
-        if (e.key === '1') selectCareerChoice('fulltime');
-        else if (e.key === '2') selectCareerChoice('parttime');
-        else if (e.key === '3') selectCareerChoice('bigtech');
-        else if (e.key === '4') selectCareerChoice('rest');
       } else if (gameState.screen === 'ending') {
         if (e.key === 'Enter' || e.key === ' ') restartGame();
       }
